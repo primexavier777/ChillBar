@@ -72,7 +72,7 @@ public sealed class MediaService : IDisposable
     {
         try
         {
-            Process.Start(new ProcessStartInfo("https://music.youtube.com") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("https://www.youtube.com") { UseShellExecute = true });
         }
         catch { }
     }
