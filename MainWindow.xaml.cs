@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using WinIslandNative.Models;
 using ProgressBarStyle = WinIslandNative.Models.ProgressBarStyle;
@@ -50,7 +51,12 @@ public partial class MainWindow : Window
     private bool _hiddenByFullscreen;
     private LyricsResult? _currentLyrics;
     private string _lyricsTrackKey = string.Empty;
+    private int _lastLyricIndex = -1;
     private double _displayPosition;
+    private double _seekWavePhase;
+    private bool _seekWaveRunning;
+    private readonly System.Diagnostics.Stopwatch _seekWaveClock = new();
+    private double _seekWaveLastSec;
     private string _lastTrackKey = string.Empty;
     private string _currentMode = "music"; // music | calendar | settings
 
@@ -176,6 +182,7 @@ public partial class MainWindow : Window
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         _spring.Stop();
+        StopSeekWaveLoop();
         _waveTimer.Stop();
         _timelineTimer.Stop();
         _lingerTimer.Stop();
@@ -443,6 +450,47 @@ public partial class MainWindow : Window
             _waveTimer.Start();
         else if (!shouldAnimateWave && _waveTimer.IsEnabled)
             _waveTimer.Stop();
+
+        bool shouldAnimateSeekWave = _isExpanded && _currentMode == "music" &&
+                                     _config.ProgressBarStyle == ProgressBarStyle.Wave &&
+                                     _mediaService.Current.HasSession &&
+                                     _mediaService.Current.IsPlaying;
+        if (shouldAnimateSeekWave)
+            StartSeekWaveLoop();
+        else
+            StopSeekWaveLoop();
+    }
+
+    private void StartSeekWaveLoop()
+    {
+        if (_seekWaveRunning) return;
+        _seekWaveRunning = true;
+        _seekWaveClock.Restart();
+        _seekWaveLastSec = 0;
+        CompositionTarget.Rendering += OnSeekWaveRender;
+    }
+
+    private void StopSeekWaveLoop()
+    {
+        if (!_seekWaveRunning) return;
+        _seekWaveRunning = false;
+        CompositionTarget.Rendering -= OnSeekWaveRender;
+        _seekWaveClock.Stop();
+    }
+
+    private void OnSeekWaveRender(object? sender, EventArgs e)
+    {
+        double now = _seekWaveClock.Elapsed.TotalSeconds;
+        double dt = Math.Min(now - _seekWaveLastSec, 0.05);
+        _seekWaveLastSec = now;
+        if (dt <= 0.0001) return;
+
+        _seekWavePhase += dt * 4.5;
+        double dur = _mediaService.Current.DurationSeconds;
+        double pos = Math.Clamp(_displayPosition, 0, dur > 0 ? dur : _displayPosition);
+        double trackW = SeekTrackHitArea.ActualWidth > 0 ? SeekTrackHitArea.ActualWidth : 328.0;
+        double ratio = dur > 0 ? Math.Clamp(pos / dur, 0, 1) : 0;
+        RenderWaveSeekbar(trackW * ratio);
     }
 
     private void OnWaveTick(object? sender, EventArgs e)
@@ -476,12 +524,12 @@ public partial class MainWindow : Window
         double fillW = trackW * ratio;
 
         bool isWave = _config.ProgressBarStyle == ProgressBarStyle.Wave;
-        double barH = _config.ProgressBarStyle == ProgressBarStyle.Thick ? 8.0 : 4.0;
+        const double barH = 4.0;
 
         SeekTrackBg.Height = barH;
-        SeekTrackBg.CornerRadius = new CornerRadius(barH / 2.0);
+        SeekTrackBg.CornerRadius = new CornerRadius(2.0);
         SeekTrackFill.Height = barH;
-        SeekTrackFill.CornerRadius = new CornerRadius(barH / 2.0);
+        SeekTrackFill.CornerRadius = new CornerRadius(2.0);
 
         SeekTrackFill.Visibility = isWave ? Visibility.Collapsed : Visibility.Visible;
         SeekWavePath.Visibility = isWave ? Visibility.Visible : Visibility.Collapsed;
@@ -530,14 +578,13 @@ public partial class MainWindow : Window
         var geom = new StreamGeometry();
         using (var ctx = geom.Open())
         {
-            double phase = _mediaService.Current.IsPlaying ? (_displayPosition * 4.2) : 0;
-            double maxAmp = _mediaService.Current.IsPlaying ? 2.8 : 0.8;
+            double phase = _mediaService.Current.IsPlaying ? _seekWavePhase : 0;
+            double maxAmp = _mediaService.Current.IsPlaying ? 2.8 : 0.6;
             double cy = 11.0;
 
             ctx.BeginFigure(new System.Windows.Point(0, cy), false, false);
             for (double x = 2; x <= fillWidth; x += 2)
             {
-                // Smoothly taper amplitude at both ends so it connects cleanly into the thumb center
                 double edgeFade = Math.Min(1.0, Math.Min(x / 10.0, (fillWidth - x) / 10.0));
                 double y = cy + Math.Sin(x * 0.16 + phase) * maxAmp * edgeFade;
                 ctx.LineTo(new System.Windows.Point(x, y), true, true);
@@ -648,6 +695,7 @@ public partial class MainWindow : Window
         if (!snap.HasSession) return;
 
         _lyricsTrackKey = snap.TrackKey;
+        _lastLyricIndex = -1;
         LyricsPrevText.Text = "";
         LyricsCurrText.Text = "Şarkı sözleri aranıyor...";
         LyricsNextText.Text = "";
@@ -681,9 +729,24 @@ public partial class MainWindow : Window
             }
         }
 
-        LyricsPrevText.Text = activeIdx > 0 ? lines[activeIdx - 1].Text : "";
-        LyricsCurrText.Text = lines[activeIdx].Text;
-        LyricsNextText.Text = activeIdx + 1 < lines.Count ? lines[activeIdx + 1].Text : "";
+        if (activeIdx != _lastLyricIndex)
+        {
+            bool animateSlide = _lastLyricIndex >= 0;
+            _lastLyricIndex = activeIdx;
+
+            LyricsPrevText.Text = activeIdx > 0 ? lines[activeIdx - 1].Text : "";
+            LyricsCurrText.Text = lines[activeIdx].Text;
+            LyricsNextText.Text = activeIdx + 1 < lines.Count ? lines[activeIdx + 1].Text : "";
+
+            if (animateSlide)
+            {
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                var slide = new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease };
+                var fade = new DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease };
+                LyricsSlideTransform.BeginAnimation(TranslateTransform.YProperty, slide);
+                LyricsViewPanel.BeginAnimation(UIElement.OpacityProperty, fade);
+            }
+        }
     }
 
     private void ToggleEdgeTuck()
@@ -709,6 +772,7 @@ public partial class MainWindow : Window
             _config.ProgressBarStyle = style;
             ConfigService.Save(_config);
             SyncSettingsUi();
+            UpdateWaveTimerState();
             UpdateSeekbarVisuals();
         }
     }
@@ -1110,8 +1174,7 @@ public partial class MainWindow : Window
         TabConnectionsBtn.Background = _settingsTab == "connections" ? activeBrush : idleBrush;
         TabDockBtn.Background = _settingsTab == "dock" ? activeBrush : idleBrush;
 
-        BarLineBtn.Background = _config.ProgressBarStyle == ProgressBarStyle.Line ? activeBrush : idleBrush;
-        BarThickBtn.Background = _config.ProgressBarStyle == ProgressBarStyle.Thick ? activeBrush : idleBrush;
+        BarLineBtn.Background = _config.ProgressBarStyle != ProgressBarStyle.Wave ? activeBrush : idleBrush;
         BarWaveBtn.Background = _config.ProgressBarStyle == ProgressBarStyle.Wave ? activeBrush : idleBrush;
 
         EdgeTuckBtn.Content = _config.IsEdgeTucked ? "▶ Kenardan Çıkar" : "◀ Kenara Gizle (Tuck)";
