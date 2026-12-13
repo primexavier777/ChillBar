@@ -26,6 +26,7 @@ public sealed class MediaService : IDisposable
     private int _lastArtworkHash;
     private BitmapImage? _cachedArtwork;
     private Color _cachedAccent = Colors.White;
+    private MediaSnapshot? _lastValidYouTubeSnapshot;
     private bool _disposed;
 
     public event Action<MediaSnapshot>? MediaUpdated;
@@ -152,6 +153,7 @@ public sealed class MediaService : IDisposable
             int bestScore = int.MinValue;
             bool hasSpotifySession = false;
             bool hasBrowserSession = false;
+            bool sawBlockedSocialSession = false;
             var activeList = new List<SessionItem>();
 
             foreach (var session in sessions)
@@ -205,7 +207,11 @@ public sealed class MediaService : IDisposable
                         if (isBrowser && !IsNonYouTubeSocialMedia(props.Title, props.Artist))
                             score += 200;
                         else
+                        {
+                            if (isBrowser && IsNonYouTubeSocialMedia(props.Title, props.Artist))
+                                sawBlockedSocialSession = true;
                             continue;
+                        }
                     }
 
                     if (score > bestScore)
@@ -223,6 +229,30 @@ public sealed class MediaService : IDisposable
 
             if (bestSession == null || bestProps == null)
             {
+                // If TikTok/Instagram temporarily hijacked the browser's single SMTC slot while in YouTube-only mode,
+                // keep showing the last valid YouTube track instead of wiping to "No media"!
+                if (sawBlockedSocialSession && PreferredSource == PreferredSource.YouTube && _lastValidYouTubeSnapshot != null)
+                {
+                    var kept = new MediaSnapshot
+                    {
+                        HasSession = true,
+                        IsPlaying = false,
+                        HasSpotifySession = hasSpotifySession,
+                        HasBrowserSession = true,
+                        ActiveSessions = activeList,
+                        Title = _lastValidYouTubeSnapshot.Title,
+                        Artist = _lastValidYouTubeSnapshot.Artist,
+                        SourceAppId = _lastValidYouTubeSnapshot.SourceAppId,
+                        PositionSeconds = _lastValidYouTubeSnapshot.PositionSeconds,
+                        DurationSeconds = _lastValidYouTubeSnapshot.DurationSeconds,
+                        LastUpdatedUtc = DateTime.UtcNow,
+                        Artwork = _lastValidYouTubeSnapshot.Artwork,
+                        AccentColor = _lastValidYouTubeSnapshot.AccentColor
+                    };
+                    Publish(kept);
+                    return;
+                }
+
                 AttachSession(null);
                 Publish(new MediaSnapshot
                 {
@@ -266,7 +296,7 @@ public sealed class MediaService : IDisposable
             double position = Math.Max(0, tl.Position.TotalSeconds - tl.StartTime.TotalSeconds);
             if (duration > 0 && position > duration) position = duration;
 
-            Publish(new MediaSnapshot
+            var snap = new MediaSnapshot
             {
                 HasSession = true,
                 IsPlaying = isPlaying,
@@ -281,7 +311,12 @@ public sealed class MediaService : IDisposable
                 LastUpdatedUtc = DateTime.UtcNow,
                 Artwork = _cachedArtwork,
                 AccentColor = _cachedAccent
-            });
+            };
+
+            if (!isSpotifyWeb && isBrowserSession(selectedId) && !IsNonYouTubeSocialMedia(title, artist))
+                _lastValidYouTubeSnapshot = snap;
+
+            Publish(snap);
         }
         catch
         {
