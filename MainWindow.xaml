@@ -1,0 +1,516 @@
+<Window x:Class="WinIslandNative.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ChillBar"
+        Width="436"
+        Height="366"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="Manual"
+        FontFamily="Segoe UI Variable Text, Segoe UI, sans-serif">
+
+    <!-- Background="{x:Null}" makes empty space outside IslandBorder click-through! -->
+    <Grid x:Name="RootCanvas" Background="{x:Null}">
+        <Border x:Name="IslandBorder"
+                Width="40"
+                Height="40"
+                CornerRadius="20"
+                Background="#000000"
+                BorderBrush="#22FFFFFF"
+                BorderThickness="1"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Margin="0,8,8,0"
+                ClipToBounds="False"
+                MouseEnter="Island_MouseEnter"
+                MouseLeave="Island_MouseLeave"
+                MouseWheel="Island_MouseWheel"
+                MouseLeftButtonDown="Island_MouseLeftButtonDown"
+                MouseMove="Island_MouseMove"
+                MouseLeftButtonUp="Island_MouseLeftButtonUp">
+            <Border.Effect>
+                <DropShadowEffect x:Name="IslandGlow"
+                                  Color="#000000"
+                                  BlurRadius="20"
+                                  ShadowDepth="2"
+                                  Opacity="0.65"/>
+            </Border.Effect>
+
+            <!-- Inner clipped container with dynamic rounded RectangleGeometry clip -->
+            <Grid x:Name="IslandClipHost" ClipToBounds="True">
+
+                <!-- DYNAMIC BACKGROUND LAYER (Blurred Art / Gradient / Frosted Glass) -->
+                <Grid x:Name="BackgroundLayer" IsHitTestVisible="False">
+                    <Image x:Name="BgBlurredArtImage"
+                           Stretch="UniformToFill"
+                           Opacity="0.58"
+                           Visibility="Collapsed">
+                        <Image.Effect>
+                            <BlurEffect Radius="28"/>
+                        </Image.Effect>
+                    </Image>
+                    <Border x:Name="BgGradientOverlay" Visibility="Collapsed"/>
+                    <Border x:Name="BgScrimOverlay" Background="#8C05060A"/>
+                </Grid>
+
+                <!-- 0. EDGE-TUCKED SLIM HANDLE STATE (16x54) -->
+                <Grid x:Name="EdgeTuckedView" Visibility="Collapsed">
+                    <Border x:Name="EdgeTuckAccentBar" Width="4" Height="26" CornerRadius="2"
+                            Background="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- FLOATING PER-APP VOLUME HUD TOAST -->
+                <Border x:Name="VolumeHudToast" Visibility="Collapsed" Panel.ZIndex="99"
+                        Background="#E60B0C10" BorderBrush="#33FFFFFF" BorderThickness="1"
+                        CornerRadius="10" Padding="8,3"
+                        HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
+                        IsHitTestVisible="False">
+                    <TextBlock x:Name="VolumeHudText" Text="🔊 75%" Foreground="#FFFFFF" FontSize="10.5" FontWeight="SemiBold"/>
+                </Border>
+
+                <!-- 1. COLLAPSED IDLE STATE (40x40 circle) -->
+                <Grid x:Name="CollapsedIdleView" Visibility="Visible">
+                    <Ellipse Width="9" Height="9" Fill="#59FFFFFF"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- 2. COLLAPSED MEDIA PILL STATE (164x40) -->
+                <Grid x:Name="CollapsedMediaView" Visibility="Collapsed" Margin="8,0,10,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Circular Album Art (26x26) -->
+                    <Border Grid.Column="0" Width="26" Height="26" CornerRadius="13"
+                            Background="#18FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1"
+                            ClipToBounds="True" VerticalAlignment="Center">
+                        <Grid>
+                            <Path x:Name="CollapsedMusicPlaceholder"
+                                  Data="M9 18V5l12-2v13 M6 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"
+                                  Stroke="#99FFFFFF" StrokeThickness="1.8"
+                                  Stretch="Uniform" Width="12" Height="12"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Ellipse x:Name="CollapsedArtEllipse" Width="26" Height="26" Visibility="Collapsed">
+                                <Ellipse.Fill>
+                                    <ImageBrush x:Name="CollapsedArtBrush" Stretch="UniformToFill"/>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                        </Grid>
+                    </Border>
+
+                    <!-- Right side: Waveform (default) OR Track Info (on hover) -->
+                    <Grid Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <StackPanel x:Name="CollapsedWavePanel"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Height="18">
+                            <Border x:Name="WaveBar1" Width="3" Height="6" CornerRadius="1.5" Background="#FFFFFF" VerticalAlignment="Bottom" Margin="0,0,2.5,0"/>
+                            <Border x:Name="WaveBar2" Width="3" Height="12" CornerRadius="1.5" Background="#FFFFFF" VerticalAlignment="Bottom" Margin="0,0,2.5,0"/>
+                            <Border x:Name="WaveBar3" Width="3" Height="8" CornerRadius="1.5" Background="#FFFFFF" VerticalAlignment="Bottom" Margin="0,0,2.5,0"/>
+                            <Border x:Name="WaveBar4" Width="3" Height="15" CornerRadius="1.5" Background="#FFFFFF" VerticalAlignment="Bottom" Margin="0,0,2.5,0"/>
+                            <Border x:Name="WaveBar5" Width="3" Height="10" CornerRadius="1.5" Background="#FFFFFF" VerticalAlignment="Bottom"/>
+                        </StackPanel>
+
+                        <Ellipse x:Name="CollapsedPausedDot" Width="8" Height="8" Fill="#66FFFFFF"
+                                 HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
+
+                        <StackPanel x:Name="CollapsedHoverInfo" Visibility="Collapsed" VerticalAlignment="Center">
+                            <TextBlock x:Name="CollapsedTitleText" Text="No Track"
+                                       Foreground="#F5F5F7" FontSize="11" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="CollapsedArtistText" Text="Unknown"
+                                       Foreground="#99FFFFFF" FontSize="9.5"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- 3. EXPANDED STATE (360x200) -->
+                <Grid x:Name="ExpandedView" Visibility="Collapsed" Margin="16,14,16,14">
+
+                    <!-- Mode Toggle Button (top-right) -->
+                    <Button x:Name="ModeToggleBtn"
+                            Style="{StaticResource IconBtnStyle}"
+                            Width="24" Height="24"
+                            Background="#1CFFFFFF"
+                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Panel.ZIndex="10"
+                            ToolTip="Görünüm Değiştir (Müzik / Takvim / Ayarlar)"
+                            Click="ModeToggleBtn_Click">
+                        <Path x:Name="ModeToggleIcon"
+                              Data="M3 4h18v18H3z M16 2v4 M8 2v4 M3 10h18"
+                              Stroke="#D0FFFFFF" StrokeThickness="1.8"
+                              Stretch="Uniform" Width="12" Height="12"/>
+                    </Button>
+
+                    <!-- 3A. MUSIC WIDGET -->
+                    <Grid x:Name="MusicModePanel" Visibility="Visible">
+                        <!-- Empty State -->
+                        <StackPanel x:Name="MusicEmptyPanel"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Visibility="Collapsed">
+                            <TextBlock Text="♫" Foreground="#55FFFFFF" FontSize="24" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="MusicEmptyTitleText" Text="Şu an çalan medya yok" Foreground="#B0FFFFFF" FontSize="12.5" Margin="0,3,0,0" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Spotify veya YouTube açtığında otomatik bağlanır" Foreground="#55FFFFFF" FontSize="10" Margin="0,2,0,10" HorizontalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Content="● Spotify" Height="26" Padding="11,0" Margin="0,0,6,0"
+                                        Background="#1DB954" Foreground="#000000" FontSize="11" FontWeight="SemiBold"
+                                        BorderThickness="0" Cursor="Hand" Click="ConnectSpotifyBtn_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="13" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Content="▶ YouTube" Height="26" Padding="11,0" Margin="0,0,6,0"
+                                        Background="#DC2626" Foreground="#FFFFFF" FontSize="11" FontWeight="SemiBold"
+                                        BorderThickness="0" Cursor="Hand" Click="ConnectYouTubeBtn_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="13" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Content="⚙" Height="26" Width="28"
+                                        Style="{StaticResource DockCellBtnStyle}" ToolTip="Bağlantılar &amp; Ayarlar"
+                                        Click="OpenSettingsInIsland_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Active Music Content -->
+                        <Grid x:Name="MusicActiveContent">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Top Row: Album Art + Track Info (OR Live Synced Lyrics) -->
+                            <Grid x:Name="MusicHeaderRow" Grid.Row="0" Margin="0,0,30,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Album Art with Glow -->
+                                <Grid Grid.Column="0" Width="68" Height="68" Cursor="Hand"
+                                      ToolTip="Kaynağı aç (Spotify / YouTube / Tarayıcı)"
+                                      MouseLeftButtonUp="AlbumArt_Click">
+                                    <Border x:Name="ExpandedArtGlow" CornerRadius="12" Background="#40FFFFFF" Opacity="0.45">
+                                        <Border.Effect>
+                                            <BlurEffect Radius="18"/>
+                                        </Border.Effect>
+                                    </Border>
+                                    <Border CornerRadius="10" Background="#1CFFFFFF" ClipToBounds="True">
+                                        <Grid>
+                                            <TextBlock x:Name="ExpandedArtPlaceholder" Text="♫"
+                                                       Foreground="#55FFFFFF" FontSize="24"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Image x:Name="ExpandedArtImage" Stretch="UniformToFill"/>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Track Info + Multi-Source Switcher -->
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="ExpandedTitleText" Text="Unknown Track"
+                                               Foreground="#F5F5F7" FontSize="14" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="ExpandedArtistText" Text="Unknown Artist"
+                                               Foreground="#AAFFFFFF" FontSize="12" Margin="0,2,0,0"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0" VerticalAlignment="Center">
+                                        <Ellipse x:Name="ExpandedSourceDot" Width="6" Height="6" Fill="#1DB954" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="ExpandedSourceText" Text="Spotify"
+                                                   Foreground="#99FFFFFF" FontSize="10" FontWeight="Medium" VerticalAlignment="Center"/>
+                                        <Button x:Name="QuickSwitchSourceBtn"
+                                                Content="⇄ Değiştir"
+                                                Visibility="Collapsed"
+                                                Margin="8,0,0,0" Padding="6,1" Height="18"
+                                                FontSize="9.5"
+                                                Style="{StaticResource DockCellBtnStyle}"
+                                                ToolTip="Açık diğer medya uygulamasına geç (Spotify / YouTube)"
+                                                Click="QuickSwitchSourceBtn_Click"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Live Synchronized Lyrics View (replaces top row when toggled) -->
+                            <StackPanel x:Name="LyricsViewPanel" Grid.Row="0" Visibility="Collapsed"
+                                        Margin="0,2,30,0" Height="68" VerticalAlignment="Center">
+                                <TextBlock x:Name="LyricsPrevText" Text="" Foreground="#55FFFFFF" FontSize="10"
+                                           TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="LyricsCurrText" Text="Şarkı sözleri aranıyor..." Foreground="#FFFFFF" FontSize="12" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="34"
+                                           TextAlignment="Center" HorizontalAlignment="Center" Margin="0,3,0,3"/>
+                                <TextBlock x:Name="LyricsNextText" Text="" Foreground="#55FFFFFF" FontSize="10"
+                                           TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
+                            </StackPanel>
+
+                            <!-- Seekbar + Wave Path + Floating Scrub Bubble -->
+                            <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,10,0,4">
+                                <Grid x:Name="SeekTrackHitArea" Height="22" Background="Transparent" Cursor="Hand"
+                                      MouseLeftButtonDown="SeekTrack_MouseDown"
+                                      MouseMove="SeekTrack_MouseMove"
+                                      MouseLeftButtonUp="SeekTrack_MouseUp">
+                                    <!-- Floating Scrub Timestamp Bubble -->
+                                    <Border x:Name="ScrubBubble" Visibility="Collapsed" Panel.ZIndex="20"
+                                            Background="#F012141C" BorderBrush="#44FFFFFF" BorderThickness="1"
+                                            CornerRadius="6" Padding="5,1"
+                                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,-14,0,0"
+                                            IsHitTestVisible="False">
+                                        <TextBlock x:Name="ScrubBubbleText" Text="0:00" Foreground="#FFFFFF" FontSize="9.5" FontWeight="SemiBold"/>
+                                    </Border>
+
+                                    <Border x:Name="SeekTrackBg" Height="4" CornerRadius="2"
+                                            Background="#30FFFFFF" VerticalAlignment="Center"/>
+                                    <Border x:Name="SeekTrackFill" Height="4" CornerRadius="2"
+                                            Background="#FFFFFF" HorizontalAlignment="Left"
+                                            VerticalAlignment="Center" Width="0"/>
+                                    <Path x:Name="SeekWavePath" Visibility="Collapsed"
+                                          Stroke="#FFFFFF" StrokeThickness="2.2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    <Ellipse x:Name="SeekThumb" Width="10" Height="10" Fill="#FFFFFF"
+                                             HorizontalAlignment="Left" VerticalAlignment="Center"
+                                             Margin="-5,0,0,0"/>
+                                </Grid>
+                                <Grid Margin="0,1,0,0">
+                                    <TextBlock x:Name="ElapsedTimeText" Text="0:00" Foreground="#77FFFFFF" FontSize="10" HorizontalAlignment="Left"/>
+                                    <TextBlock x:Name="TotalTimeText" Text="0:00" Foreground="#77FFFFFF" FontSize="10" HorizontalAlignment="Right"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Playback Controls + Lyrics & Per-App Mute -->
+                            <Grid Grid.Row="2" Margin="0,2,0,0">
+                                <Button x:Name="LyricsToggleBtn" Style="{StaticResource IconBtnStyle}" Width="30" Height="30"
+                                        HorizontalAlignment="Left" ToolTip="Canlı Şarkı Sözleri (Lyrics)" Click="LyricsToggleBtn_Click">
+                                    <TextBlock Text="🎤" FontSize="12"/>
+                                </Button>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <Button Style="{StaticResource IconBtnStyle}" Width="34" Height="34"
+                                            ToolTip="Önceki" Click="PrevBtn_Click">
+                                        <Path Data="M6 6h2v12H6zm3.5 6 8.5 6V6z" Fill="#F5F5F7" Stretch="Uniform" Width="15" Height="15"/>
+                                    </Button>
+
+                                    <Button Style="{StaticResource IconBtnStyle}" Width="40" Height="40" Margin="12,0,12,0"
+                                            ToolTip="Oynat / Duraklat" Click="PlayPauseBtn_Click">
+                                        <Path x:Name="PlayPauseIcon" Data="M8 5v14l11-7z" Fill="#F5F5F7" Stretch="Uniform" Width="18" Height="18"/>
+                                    </Button>
+
+                                    <Button Style="{StaticResource IconBtnStyle}" Width="34" Height="34"
+                                            ToolTip="Sonraki" Click="NextBtn_Click">
+                                        <Path Data="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" Fill="#F5F5F7" Stretch="Uniform" Width="15" Height="15"/>
+                                    </Button>
+                                </StackPanel>
+
+                                <Button x:Name="MuteToggleBtn" Style="{StaticResource IconBtnStyle}" Width="30" Height="30"
+                                        HorizontalAlignment="Right" ToolTip="Uygulama Sesini Kapat / Aç (Tekerlek ile ses ayarla)" Click="MuteToggleBtn_Click">
+                                    <TextBlock x:Name="MuteIconText" Text="🔊" FontSize="12"/>
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+
+                    <!-- 3B. CALENDAR WIDGET -->
+                    <Grid x:Name="CalendarModePanel" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,34,6">
+                            <Button Style="{StaticResource IconBtnStyle}" Width="22" Height="22"
+                                    HorizontalAlignment="Left" Click="CalPrevMonth_Click">
+                                <TextBlock Text="‹" FontSize="15" Foreground="#CCFFFFFF" Margin="0,-2,0,0"/>
+                            </Button>
+                            <TextBlock x:Name="CalMonthLabel" Text="Aralık 2026"
+                                       Foreground="#F5F5F7" FontSize="12" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource IconBtnStyle}" Width="22" Height="22"
+                                    HorizontalAlignment="Right" Click="CalNextMonth_Click">
+                                <TextBlock Text="›" FontSize="15" Foreground="#CCFFFFFF" Margin="0,-2,0,0"/>
+                            </Button>
+                        </Grid>
+
+                        <UniformGrid Grid.Row="1" Columns="7" Margin="0,0,0,4">
+                            <TextBlock Text="Pz" Foreground="#59FFFFFF" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Pt" Foreground="#59FFFFFF" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Sa" Foreground="#59FFFFFF" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Ça" Foreground="#59FFFFFF" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Pe" Foreground="#59FFFFFF" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Cu" Foreground="#59FFFFFF" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Ct" Foreground="#59FFFFFF" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        </UniformGrid>
+
+                        <UniformGrid x:Name="CalDaysGrid" Grid.Row="2" Columns="7" Rows="6"/>
+                    </Grid>
+
+                    <!-- 3C. ALL-IN-ONE IN-ISLAND SETTINGS & CONNECTIONS (NO SEPARATE WINDOW!) -->
+                    <Grid x:Name="SettingsModePanel" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Top 3-Tab Switcher (leaves space on right for ModeToggleBtn) -->
+                        <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,32,10">
+                            <Button x:Name="TabConnectionsBtn" Style="{StaticResource DockCellBtnStyle}" Height="25" Margin="0,0,3,0"
+                                    Content="Bağlantılar" FontSize="10.5" FontWeight="SemiBold" Click="SettingsTab_Click" Tag="connections"/>
+                            <Button x:Name="TabThemeBtn" Style="{StaticResource DockCellBtnStyle}" Height="25" Margin="2,0,2,0"
+                                    Content="Arka Plan" FontSize="10.5" FontWeight="SemiBold" Click="SettingsTab_Click" Tag="theme"/>
+                            <Button x:Name="TabDockBtn" Style="{StaticResource DockCellBtnStyle}" Height="25" Margin="3,0,0,0"
+                                    Content="Konum" FontSize="10.5" FontWeight="SemiBold" Click="SettingsTab_Click" Tag="dock"/>
+                        </UniformGrid>
+
+                        <!-- TAB 1: BAĞLANTILAR & CANLI OTURUM SEÇİCİ -->
+                        <ScrollViewer x:Name="TabConnectionsPanel" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <UniformGrid Columns="2" Margin="0,0,0,8">
+                                    <Button Height="28" Margin="0,0,4,0" Background="#1DB954" Foreground="#000000"
+                                            FontSize="10.5" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
+                                            Content="● Spotify Giriş / Aç" Click="ConnectSpotifyBtn_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="7">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <Button Height="28" Margin="4,0,0,0" Background="#DC2626" Foreground="#FFFFFF"
+                                            FontSize="10.5" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
+                                            Content="▶ YouTube Giriş / Aç" Click="ConnectYouTubeBtn_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="7">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </UniformGrid>
+
+                                <TextBlock Text="ÖNCELİK MODU" Foreground="#66FFFFFF" FontSize="8.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <UniformGrid Columns="3" Margin="0,0,0,8">
+                                    <Button x:Name="SrcAutoBtn" Style="{StaticResource DockCellBtnStyle}"
+                                            Content="Otomatik" FontSize="10" Height="24" Margin="0,0,2,0" Click="SourcePreset_Click" Tag="Auto"/>
+                                    <Button x:Name="SrcSpotifyBtn" Style="{StaticResource DockCellBtnStyle}"
+                                            Content="Sadece Spotify" FontSize="10" Height="24" Margin="2,0,2,0" Click="SourcePreset_Click" Tag="Spotify"/>
+                                    <Button x:Name="SrcYouTubeBtn" Style="{StaticResource DockCellBtnStyle}"
+                                            Content="Sadece YT" FontSize="10" Height="24" Margin="2,0,0,0" Click="SourcePreset_Click" Tag="YouTube"/>
+                                </UniformGrid>
+
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="AÇIK MEDYA UYGULAMALARI" Foreground="#66FFFFFF" FontSize="8.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Button Content="↻" HorizontalAlignment="Right" Width="20" Height="18" FontSize="10"
+                                            Style="{StaticResource DockCellBtnStyle}" ToolTip="Oturumları Yenile" Click="RefreshSessions_Click"/>
+                                </Grid>
+                                <StackPanel x:Name="InIslandSessionsPanel"/>
+                                <TextBlock x:Name="InIslandNoSessionsText" Text="Spotify veya YouTube açtığında burada listelenir; istediğini seçebilirsin."
+                                           Foreground="#55FFFFFF" FontSize="10" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- TAB 2: ARKA PLAN TEMASI & OPALIK -->
+                        <StackPanel x:Name="TabThemePanel" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center">
+                            <TextBlock Text="ARKA PLAN STİLİ" Foreground="#66FFFFFF" FontSize="9" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <UniformGrid Columns="2" Rows="2" Margin="0,0,0,14">
+                                <Button x:Name="ThemeBlurredArtBtn" Style="{StaticResource DockCellBtnStyle}" Height="34" Margin="0,0,4,4"
+                                        Content="Bulanık Albüm Kapağı" FontSize="10.5" Click="ThemePreset_Click" Tag="BlurredArt"/>
+                                <Button x:Name="ThemeGradientBtn" Style="{StaticResource DockCellBtnStyle}" Height="34" Margin="4,0,0,4"
+                                        Content="Dinamik Renk Gradyanı" FontSize="10.5" Click="ThemePreset_Click" Tag="DynamicGradient"/>
+                                <Button x:Name="ThemeGlassBtn" Style="{StaticResource DockCellBtnStyle}" Height="34" Margin="0,4,4,0"
+                                        Content="Cam Efekti (Glass)" FontSize="10.5" Click="ThemePreset_Click" Tag="FrostedGlass"/>
+                                <Button x:Name="ThemeBlackBtn" Style="{StaticResource DockCellBtnStyle}" Height="34" Margin="4,4,0,0"
+                                        Content="Saf Siyah (OLED)" FontSize="10.5" Click="ThemePreset_Click" Tag="PureBlack"/>
+                            </UniformGrid>
+
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="Arka Plan Opaklığı" Foreground="#CCFFFFFF" FontSize="10.5" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="InIslandOpacityText" Text="92%" Foreground="#88FFFFFF" FontSize="10.5" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <Slider x:Name="InIslandOpacitySlider" Minimum="0.55" Maximum="1.0" Value="0.92" Margin="0,0,0,10"
+                                    ValueChanged="InIslandOpacitySlider_ValueChanged"/>
+
+                            <TextBlock Text="İLERLEME ÇUBUĞU STİLİ" Foreground="#66FFFFFF" FontSize="8.5" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                            <UniformGrid Columns="3">
+                                <Button x:Name="BarLineBtn" Style="{StaticResource DockCellBtnStyle}" Height="26" Margin="0,0,3,0"
+                                        Content="Çizgi" FontSize="10" Click="BarStyle_Click" Tag="Line"/>
+                                <Button x:Name="BarThickBtn" Style="{StaticResource DockCellBtnStyle}" Height="26" Margin="2,0,2,0"
+                                        Content="Kalın" FontSize="10" Click="BarStyle_Click" Tag="Thick"/>
+                                <Button x:Name="BarWaveBtn" Style="{StaticResource DockCellBtnStyle}" Height="26" Margin="3,0,0,0"
+                                        Content="Dalga" FontSize="10" Click="BarStyle_Click" Tag="Wave"/>
+                            </UniformGrid>
+                        </StackPanel>
+
+                        <!-- TAB 3: EKRAN KONUMU & YAPIŞTIRMA -->
+                        <Grid x:Name="TabDockPanel" Grid.Row="1" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.1*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="1*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="GÖRÜNÜM" Foreground="#66FFFFFF" FontSize="8.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <UniformGrid Columns="2" Margin="0,0,0,8">
+                                    <Button x:Name="PillModeBtn" Style="{StaticResource DockCellBtnStyle}"
+                                            Content="Kapsül" Height="26" Margin="0,0,3,0" Click="PillModeBtn_Click"/>
+                                    <Button x:Name="AttachedModeBtn" Style="{StaticResource DockCellBtnStyle}"
+                                            Content="Yapışık" Height="26" Margin="3,0,0,0" Click="AttachedModeBtn_Click"/>
+                                </UniformGrid>
+
+                                <Button x:Name="EdgeTuckBtn" Style="{StaticResource DockCellBtnStyle}"
+                                        Content="◀ Kenara Gizle (Tuck)" Height="26" FontSize="10" Margin="0,0,0,8"
+                                        Click="EdgeTuckBtn_Click"/>
+
+                                <CheckBox x:Name="FullscreenHideCheckBox" Content="Tam ekranda / oyunda gizle"
+                                          Foreground="#D0FFFFFF" FontSize="10" Margin="0,0,0,5" Cursor="Hand" Click="FullscreenHideCheckBox_Click"/>
+                                <CheckBox x:Name="CapturePrivacyCheckBox" Content="Ekran kaydında gizle (OBS)"
+                                          Foreground="#D0FFFFFF" FontSize="10" Margin="0,0,0,5" Cursor="Hand" Click="CapturePrivacyCheckBox_Click"/>
+                                <CheckBox x:Name="StartupCheckBox" Content="Windows ile Başlat"
+                                          Foreground="#D0FFFFFF" FontSize="10" Cursor="Hand" Click="StartupCheckBox_Click"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock Text="EKRANA YAPIŞTIR" Foreground="#66FFFFFF" FontSize="9" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                <UniformGrid Columns="3" Rows="3" Width="132" Height="102">
+                                    <Button x:Name="DockTopLeftBtn" Style="{StaticResource DockCellBtnStyle}" Content="↖" Margin="2" ToolTip="Üst Sol" Click="DockPreset_Click" Tag="TopLeft"/>
+                                    <Button x:Name="DockTopCenterBtn" Style="{StaticResource DockCellBtnStyle}" Content="↑" Margin="2" ToolTip="Üst Orta" Click="DockPreset_Click" Tag="TopCenter"/>
+                                    <Button x:Name="DockTopRightBtn" Style="{StaticResource DockCellBtnStyle}" Content="↗" Margin="2" ToolTip="Üst Sağ" Click="DockPreset_Click" Tag="TopRight"/>
+
+                                    <Button x:Name="DockLeftCenterBtn" Style="{StaticResource DockCellBtnStyle}" Content="←" Margin="2" ToolTip="Sol Orta" Click="DockPreset_Click" Tag="LeftCenter"/>
+                                    <Border Margin="2" CornerRadius="6" Background="#08FFFFFF" BorderBrush="#12FFFFFF" BorderThickness="1">
+                                        <TextBlock Text="Ekran" Foreground="#44FFFFFF" FontSize="8.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Button x:Name="DockRightCenterBtn" Style="{StaticResource DockCellBtnStyle}" Content="→" Margin="2" ToolTip="Sağ Orta" Click="DockPreset_Click" Tag="RightCenter"/>
+
+                                    <Button x:Name="DockBottomLeftBtn" Style="{StaticResource DockCellBtnStyle}" Content="↙" Margin="2" ToolTip="Alt Sol" Click="DockPreset_Click" Tag="BottomLeft"/>
+                                    <Button x:Name="DockBottomCenterBtn" Style="{StaticResource DockCellBtnStyle}" Content="↓" Margin="2" ToolTip="Alt Orta" Click="DockPreset_Click" Tag="BottomCenter"/>
+                                    <Button x:Name="DockBottomRightBtn" Style="{StaticResource DockCellBtnStyle}" Content="↘" Margin="2" ToolTip="Alt Sağ" Click="DockPreset_Click" Tag="BottomRight"/>
+                                </UniformGrid>
+                                <TextBlock x:Name="CurrentDockLabel" Text="Üst Sağ" Foreground="#88FFFFFF" FontSize="10"
+                                           HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

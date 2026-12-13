@@ -1,0 +1,10 @@
+bin/
+obj/
+release/
+.vs/
+*.user
+*.suo
+*.log
+*.pfx
+*.p12
+*.snk
