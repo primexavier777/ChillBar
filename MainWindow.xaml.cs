@@ -487,9 +487,19 @@ public partial class MainWindow : Window
         SeekWavePath.Visibility = isWave ? Visibility.Visible : Visibility.Collapsed;
 
         if (isWave)
+        {
+            // Background track only shows on the unplayed right half so the wave stays ultra-clean!
+            double remainW = Math.Max(0, trackW - fillW);
+            SeekTrackBg.Width = remainW;
+            SeekTrackBg.Margin = new Thickness(fillW, 0, 0, 0);
             RenderWaveSeekbar(fillW);
+        }
         else
+        {
+            SeekTrackBg.Width = trackW;
+            SeekTrackBg.Margin = new Thickness(0);
             SeekTrackFill.Width = fillW;
+        }
 
         SeekThumb.Margin = new Thickness(fillW - 5, 0, 0, 0);
 
@@ -511,7 +521,7 @@ public partial class MainWindow : Window
 
     private void RenderWaveSeekbar(double fillWidth)
     {
-        if (fillWidth <= 2)
+        if (fillWidth <= 4)
         {
             SeekWavePath.Data = Geometry.Empty;
             return;
@@ -520,16 +530,19 @@ public partial class MainWindow : Window
         var geom = new StreamGeometry();
         using (var ctx = geom.Open())
         {
-            double phase = _mediaService.Current.IsPlaying ? (_displayPosition * 5.0) : 0;
-            double amp = _mediaService.Current.IsPlaying ? 3.2 : 1.0;
+            double phase = _mediaService.Current.IsPlaying ? (_displayPosition * 4.2) : 0;
+            double maxAmp = _mediaService.Current.IsPlaying ? 2.8 : 0.8;
             double cy = 11.0;
 
-            ctx.BeginFigure(new System.Windows.Point(0, cy + Math.Sin(phase) * amp), false, false);
-            for (double x = 3; x <= fillWidth; x += 3)
+            ctx.BeginFigure(new System.Windows.Point(0, cy), false, false);
+            for (double x = 2; x <= fillWidth; x += 2)
             {
-                double y = cy + Math.Sin(x * 0.28 + phase) * amp;
+                // Smoothly taper amplitude at both ends so it connects cleanly into the thumb center
+                double edgeFade = Math.Min(1.0, Math.Min(x / 10.0, (fillWidth - x) / 10.0));
+                double y = cy + Math.Sin(x * 0.16 + phase) * maxAmp * edgeFade;
                 ctx.LineTo(new System.Windows.Point(x, y), true, true);
             }
+            ctx.LineTo(new System.Windows.Point(fillWidth, cy), true, true);
         }
         geom.Freeze();
         SeekWavePath.Data = geom;

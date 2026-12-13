@@ -201,8 +201,10 @@ public sealed class MediaService : IDisposable
                     }
                     else if (PreferredSource == PreferredSource.YouTube)
                     {
-                        if (isBrowser) score += 200;
-                        else continue;
+                        if (isBrowser && !IsNonYouTubeSocialMedia(props.Title, props.Artist))
+                            score += 200;
+                        else
+                            continue;
                     }
 
                     if (score > bestScore)
@@ -390,6 +392,25 @@ public sealed class MediaService : IDisposable
 
     public static bool IsSpotifySource(string source) =>
         !string.IsNullOrWhiteSpace(source) && source.Contains("spotify", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsNonYouTubeSocialMedia(string? title, string? artist)
+    {
+        string combined = $"{title ?? ""} {artist ?? ""}".ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(combined)) return false;
+
+        string[] blocked =
+        {
+            "tiktok", "make your day", "instagram", "facebook", "twitter",
+            "x.com", "twitch", "netflix", "disney+", "prime video",
+            "reddit", "kick.com", "dailymotion", "vimeo"
+        };
+
+        foreach (string b in blocked)
+        {
+            if (combined.Contains(b)) return true;
+        }
+        return false;
+    }
 
     public static bool IsBrowserSource(string source)
     {

@@ -313,14 +313,16 @@
                                     </Border>
 
                                     <Border x:Name="SeekTrackBg" Height="4" CornerRadius="2"
-                                            Background="#30FFFFFF" VerticalAlignment="Center"/>
+                                            Background="#30FFFFFF" HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"/>
                                     <Border x:Name="SeekTrackFill" Height="4" CornerRadius="2"
                                             Background="#FFFFFF" HorizontalAlignment="Left"
                                             VerticalAlignment="Center" Width="0"/>
                                     <Path x:Name="SeekWavePath" Visibility="Collapsed"
-                                          Stroke="#FFFFFF" StrokeThickness="2.2"
+                                          Stroke="#FFFFFF" StrokeThickness="3"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                          VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                          HorizontalAlignment="Left" VerticalAlignment="Top"
+                                          IsHitTestVisible="False"/>
                                     <Ellipse x:Name="SeekThumb" Width="10" Height="10" Fill="#FFFFFF"
                                              HorizontalAlignment="Left" VerticalAlignment="Center"
                                              Margin="-5,0,0,0"/>
