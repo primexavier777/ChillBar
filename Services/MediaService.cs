@@ -23,6 +23,7 @@ public sealed class MediaService : IDisposable
     private GlobalSystemMediaTransportControlsSession? _activeSession;
     private readonly SemaphoreSlim _updateLock = new(1, 1);
     private string _lastArtworkKey = string.Empty;
+    private int _lastArtworkHash;
     private BitmapImage? _cachedArtwork;
     private Color _cachedAccent = Colors.White;
     private bool _disposed;
@@ -196,7 +197,7 @@ public sealed class MediaService : IDisposable
                     }
                     else if (PreferredSource == PreferredSource.Spotify)
                     {
-                        if (isSpotify) score += 200;
+                        if (isSpotify || (isBrowser && IsSpotifyWebRunning(props.Title ?? ""))) score += 200;
                         else continue;
                     }
                     else if (PreferredSource == PreferredSource.YouTube)
@@ -247,12 +248,19 @@ public sealed class MediaService : IDisposable
             string artist = bestProps.Artist ?? string.Empty;
             string artKey = $"{selectedId}|{title}|{artist}";
 
-            if (artKey != _lastArtworkKey || _cachedArtwork == null)
+            // Always check thumbnail bytes so late-loading browser covers (Spotify Web / YouTube) update immediately
+            var (freshArt, freshHash) = await LoadThumbnailAsync(bestProps.Thumbnail);
+            if (artKey != _lastArtworkKey || freshHash != _lastArtworkHash)
             {
                 _lastArtworkKey = artKey;
-                _cachedArtwork = await LoadThumbnailAsync(bestProps.Thumbnail);
+                _lastArtworkHash = freshHash;
+                _cachedArtwork = freshArt;
                 _cachedAccent = ColorExtractor.ExtractDominantColor(_cachedArtwork);
             }
+
+            // Detect Spotify Web Player running inside a browser (e.g. Opera/Chrome open.spotify.com)
+            bool isSpotifyWeb = isBrowserSession(selectedId) && IsSpotifyWebRunning(title);
+            string effectiveSourceId = isSpotifyWeb ? "Spotify.Web" : selectedId;
 
             double duration = Math.Max(0, tl.EndTime.TotalSeconds - tl.StartTime.TotalSeconds);
             double position = Math.Max(0, tl.Position.TotalSeconds - tl.StartTime.TotalSeconds);
@@ -262,12 +270,12 @@ public sealed class MediaService : IDisposable
             {
                 HasSession = true,
                 IsPlaying = isPlaying,
-                HasSpotifySession = hasSpotifySession,
+                HasSpotifySession = hasSpotifySession || isSpotifyWeb,
                 HasBrowserSession = hasBrowserSession,
                 ActiveSessions = activeList,
                 Title = title,
-                Artist = string.IsNullOrWhiteSpace(artist) ? GetFriendlySourceName(selectedId) : artist,
-                SourceAppId = selectedId,
+                Artist = string.IsNullOrWhiteSpace(artist) ? GetFriendlySourceName(effectiveSourceId) : artist,
+                SourceAppId = effectiveSourceId,
                 PositionSeconds = position,
                 DurationSeconds = duration,
                 LastUpdatedUtc = DateTime.UtcNow,
@@ -285,17 +293,23 @@ public sealed class MediaService : IDisposable
         }
     }
 
-    private static async Task<BitmapImage?> LoadThumbnailAsync(Windows.Storage.Streams.IRandomAccessStreamReference? thumbRef)
+    private static async Task<(BitmapImage? image, int hash)> LoadThumbnailAsync(Windows.Storage.Streams.IRandomAccessStreamReference? thumbRef)
     {
-        if (thumbRef == null) return null;
+        if (thumbRef == null) return (null, 0);
         try
         {
             using var winrtStream = await thumbRef.OpenReadAsync();
-            if (winrtStream.Size > 5 * 1024 * 1024) return null; // Cap artwork stream at 5 MB
+            if (winrtStream.Size > 5 * 1024 * 1024) return (null, 0); // Cap artwork stream at 5 MB
             using var netStream = winrtStream.AsStreamForRead();
             using var ms = new MemoryStream();
             await netStream.CopyToAsync(ms);
-            if (ms.Length == 0) return null;
+            if (ms.Length == 0) return (null, 0);
+
+            byte[] raw = ms.ToArray();
+            int hash = raw.Length;
+            int step = Math.Max(1, raw.Length / 64);
+            for (int i = 0; i < raw.Length; i += step)
+                hash = unchecked(hash * 31 + raw[i]);
 
             ms.Position = 0;
             var bmp = new BitmapImage();
@@ -305,12 +319,35 @@ public sealed class MediaService : IDisposable
             bmp.StreamSource = ms;
             bmp.EndInit();
             bmp.Freeze();
-            return bmp;
+            return (bmp, hash);
         }
         catch
         {
-            return null;
+            return (null, 0);
         }
+    }
+
+    private static bool isBrowserSession(string sourceId) => IsBrowserSource(sourceId);
+
+    private static bool IsSpotifyWebRunning(string trackTitle)
+    {
+        try
+        {
+            foreach (string proc in new[] { "opera", "chrome", "msedge", "firefox", "brave", "vivaldi" })
+            {
+                foreach (var p in Process.GetProcessesByName(proc))
+                {
+                    string wt = p.MainWindowTitle;
+                    if (string.IsNullOrWhiteSpace(wt)) continue;
+                    // Spotify Web tab title format: "Song • Artist" or contains "Spotify"
+                    if (wt.Contains("Spotify", StringComparison.OrdinalIgnoreCase) ||
+                        (wt.Contains('•') && !string.IsNullOrWhiteSpace(trackTitle) && wt.Contains(trackTitle, StringComparison.OrdinalIgnoreCase)))
+                        return true;
+                }
+            }
+        }
+        catch { }
+        return false;
     }
 
     private void Publish(MediaSnapshot snapshot)
@@ -423,13 +460,14 @@ public sealed class MediaService : IDisposable
     {
         if (string.IsNullOrWhiteSpace(source)) return "Media Player";
         string s = source.ToLowerInvariant();
+        if (s == "spotify.web") return "Spotify Web";
         if (s.Contains("spotify")) return "Spotify";
         if (s.Contains("apple") || s.Contains("itunes")) return "Apple Music";
-        if (s.Contains("chrome")) return "Chrome / YouTube";
-        if (s.Contains("edge") || s.Contains("msedge")) return "Edge / YouTube";
-        if (s.Contains("firefox")) return "Firefox / YouTube";
-        if (s.Contains("brave")) return "Brave / YouTube";
-        if (s.Contains("opera")) return "Opera / YouTube";
+        if (s.Contains("chrome")) return "Chrome";
+        if (s.Contains("edge") || s.Contains("msedge")) return "Edge";
+        if (s.Contains("firefox")) return "Firefox";
+        if (s.Contains("brave")) return "Brave";
+        if (s.Contains("opera")) return "Opera";
         if (s.Contains("vlc")) return "VLC";
         return "Media Player";
     }
