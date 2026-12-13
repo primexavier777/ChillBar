@@ -8,6 +8,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\chillbar.ico</ApplicationIcon>
     <AssemblyName>ChillBar</AssemblyName>
     <RootNamespace>WinIslandNative</RootNamespace>
     <Product>ChillBar</Product>

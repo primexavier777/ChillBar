@@ -134,23 +134,41 @@ public sealed class TrayService : IDisposable
 
     private static Icon CreatePillIcon(out IntPtr hIcon)
     {
+        hIcon = IntPtr.Zero;
+        try
+        {
+            string? exe = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(exe))
+            {
+                var extracted = Icon.ExtractAssociatedIcon(exe);
+                if (extracted != null) return extracted;
+            }
+        }
+        catch { }
+
+        // Fallback: violet -> cyan gradient squircle with 3 white equalizer bars
         using var bmp = new Bitmap(32, 32);
         using var g = Graphics.FromImage(bmp);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Color.Transparent);
 
         using var path = new GraphicsPath();
-        path.AddArc(2, 9, 14, 14, 90, 180);
-        path.AddArc(16, 9, 14, 14, 270, 180);
+        path.AddArc(2, 2, 10, 10, 180, 90);
+        path.AddArc(20, 2, 10, 10, 270, 90);
+        path.AddArc(20, 20, 10, 10, 0, 90);
+        path.AddArc(2, 20, 10, 10, 90, 90);
         path.CloseFigure();
 
-        using var fill = new SolidBrush(Color.Black);
-        using var pen = new Pen(Color.White, 2f);
-        g.FillPath(fill, path);
-        g.DrawPath(pen, path);
+        using var grad = new LinearGradientBrush(
+            new PointF(2, 2), new PointF(30, 30),
+            Color.FromArgb(255, 124, 58, 237),
+            Color.FromArgb(255, 6, 182, 212));
+        g.FillPath(grad, path);
 
-        using var dotBrush = new SolidBrush(Color.FromArgb(120, 220, 255));
-        g.FillEllipse(dotBrush, 8, 13, 6, 6);
+        using var white = new SolidBrush(Color.White);
+        g.FillRectangle(white, 8, 12, 3.5f, 10f);
+        g.FillRectangle(white, 14.2f, 7, 3.5f, 18f);
+        g.FillRectangle(white, 20.5f, 10, 3.5f, 13f);
 
         hIcon = bmp.GetHicon();
         return Icon.FromHandle(hIcon);

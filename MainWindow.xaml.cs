@@ -31,8 +31,7 @@ public partial class MainWindow : Window
     private readonly SpringAnimator _spring = new();
     private readonly TrayService _trayService;
     private IntPtr _hwnd;
-    private string _settingsTab = "connections"; // connections | theme | dock
-    private bool _initializingUi = true;
+    private string _settingsTab = "connections"; // connections | dock
 
     private readonly DispatcherTimer _waveTimer;
     private readonly DispatcherTimer _timelineTimer;
@@ -149,7 +148,6 @@ public partial class MainWindow : Window
         ApplyHostWindowAnchor();
         ApplyBackgroundTheme();
         SyncSettingsUi();
-        _initializingUi = false;
         RenderCalendar();
         _spring.SnapTo(IdleSize, IdleSize, 20.0);
 
