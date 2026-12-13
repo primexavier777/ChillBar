@@ -94,11 +94,21 @@ public static class ColorExtractor
         if (perceived >= minBrightness) return (r, g, b);
 
         double scale = minBrightness / Math.Max(perceived, 1.0);
-        return (
-            ClampByte(r * scale),
-            ClampByte(g * scale),
-            ClampByte(b * scale)
-        );
+        int nr = ClampByte(r * scale);
+        int ng = ClampByte(g * scale);
+        int nb = ClampByte(b * scale);
+
+        // If a channel clamped at 255, lift remaining channels to guarantee visibility on dark glass
+        double after = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+        if (after < minBrightness)
+        {
+            double boost = (minBrightness - after) / 0.85;
+            nr = ClampByte(nr + boost);
+            ng = ClampByte(ng + boost);
+            nb = ClampByte(nb + boost);
+        }
+
+        return (nr, ng, nb);
     }
 
     private static int ClampByte(double val) => (int)Math.Round(Math.Clamp(val, 0, 255));

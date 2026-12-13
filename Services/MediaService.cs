@@ -171,6 +171,13 @@ public sealed class MediaService : IDisposable
                     if (isSpotify) hasSpotifySession = true;
                     if (isBrowser) hasBrowserSession = true;
 
+                    // Global filter: ChillBar ONLY tracks YouTube & Spotify (never TikTok/Instagram/Twitch/Netflix/etc. in ANY mode!)
+                    if (isBrowser && IsNonYouTubeSocialMedia(props.Title, props.Artist))
+                    {
+                        sawBlockedSocialSession = true;
+                        continue;
+                    }
+
                     var playback = session.GetPlaybackInfo();
                     bool playing = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
 
@@ -204,14 +211,13 @@ public sealed class MediaService : IDisposable
                     }
                     else if (PreferredSource == PreferredSource.YouTube)
                     {
-                        if (isBrowser && !IsNonYouTubeSocialMedia(props.Title, props.Artist))
-                            score += 200;
-                        else
-                        {
-                            if (isBrowser && IsNonYouTubeSocialMedia(props.Title, props.Artist))
-                                sawBlockedSocialSession = true;
-                            continue;
-                        }
+                        if (isBrowser) score += 200;
+                        else continue;
+                    }
+                    else
+                    {
+                        // Auto mode: ONLY Spotify (desktop or web) and YouTube (browser)
+                        if (!isSpotify && !isBrowser) continue;
                     }
 
                     if (score > bestScore)
@@ -229,27 +235,11 @@ public sealed class MediaService : IDisposable
 
             if (bestSession == null || bestProps == null)
             {
-                // If TikTok/Instagram temporarily hijacked the browser's single SMTC slot while in YouTube-only mode,
-                // keep showing the last valid YouTube track instead of wiping to "No media"!
-                if (sawBlockedSocialSession && PreferredSource == PreferredSource.YouTube && _lastValidYouTubeSnapshot != null)
+                // If TikTok/Instagram temporarily hijacked the browser's single SMTC slot in Auto or YouTube mode,
+                // keep the last YouTube/Spotify track PLAYING with live extrapolated timeline instead of freezing!
+                if (sawBlockedSocialSession && (PreferredSource == PreferredSource.YouTube || PreferredSource == PreferredSource.Auto) && _lastValidYouTubeSnapshot != null)
                 {
-                    var kept = new MediaSnapshot
-                    {
-                        HasSession = true,
-                        IsPlaying = false,
-                        HasSpotifySession = hasSpotifySession,
-                        HasBrowserSession = true,
-                        ActiveSessions = activeList,
-                        Title = _lastValidYouTubeSnapshot.Title,
-                        Artist = _lastValidYouTubeSnapshot.Artist,
-                        SourceAppId = _lastValidYouTubeSnapshot.SourceAppId,
-                        PositionSeconds = _lastValidYouTubeSnapshot.PositionSeconds,
-                        DurationSeconds = _lastValidYouTubeSnapshot.DurationSeconds,
-                        LastUpdatedUtc = DateTime.UtcNow,
-                        Artwork = _lastValidYouTubeSnapshot.Artwork,
-                        AccentColor = _lastValidYouTubeSnapshot.AccentColor
-                    };
-                    Publish(kept);
+                    Publish(CreateExtrapolatedSnapshot(_lastValidYouTubeSnapshot, hasSpotifySession, activeList, DateTime.UtcNow));
                     return;
                 }
 
@@ -464,6 +454,37 @@ public sealed class MediaService : IDisposable
 
     public static bool IsSpotifySource(string source) =>
         !string.IsNullOrWhiteSpace(source) && source.Contains("spotify", StringComparison.OrdinalIgnoreCase);
+
+    public static MediaSnapshot CreateExtrapolatedSnapshot(
+        MediaSnapshot previous,
+        bool hasSpotifySession,
+        List<SessionItem> activeList,
+        DateTime nowUtc)
+    {
+        double elapsed = previous.IsPlaying
+            ? Math.Max(0, (nowUtc - previous.LastUpdatedUtc).TotalSeconds)
+            : 0;
+        double livePos = previous.PositionSeconds + elapsed;
+        if (previous.DurationSeconds > 0 && livePos > previous.DurationSeconds)
+            livePos = previous.DurationSeconds;
+
+        return new MediaSnapshot
+        {
+            HasSession = true,
+            IsPlaying = previous.IsPlaying,
+            HasSpotifySession = hasSpotifySession,
+            HasBrowserSession = true,
+            ActiveSessions = activeList,
+            Title = previous.Title,
+            Artist = previous.Artist,
+            SourceAppId = previous.SourceAppId,
+            PositionSeconds = livePos,
+            DurationSeconds = previous.DurationSeconds,
+            LastUpdatedUtc = nowUtc,
+            Artwork = previous.Artwork,
+            AccentColor = previous.AccentColor
+        };
+    }
 
     public static bool IsNonYouTubeSocialMedia(string? title, string? artist)
     {
