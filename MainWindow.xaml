@@ -358,105 +358,45 @@
                         <UniformGrid x:Name="CalDaysGrid" Grid.Row="2" Columns="7" Rows="6"/>
                     </Grid>
 
-                    <!-- 3C. ALL-IN-ONE IN-ISLAND SETTINGS & CONNECTIONS (NO SEPARATE WINDOW!) -->
+                    <!-- 3C. ALL-IN-ONE IN-ISLAND SETTINGS (2 CLEAN TABS: BAĞLANTILAR | KONUM) -->
                     <Grid x:Name="SettingsModePanel" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
-                        <!-- Top 3-Tab Switcher (leaves space on right for ModeToggleBtn) -->
-                        <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,32,10">
-                            <Button x:Name="TabConnectionsBtn" Style="{StaticResource DockCellBtnStyle}" Height="25" Margin="0,0,3,0"
+                        <!-- Top 2-Tab Switcher (leaves space on right for ModeToggleBtn) -->
+                        <UniformGrid Grid.Row="0" Columns="2" Margin="0,0,32,12">
+                            <Button x:Name="TabConnectionsBtn" Style="{StaticResource DockCellBtnStyle}" Height="26" Margin="0,0,4,0"
                                     Content="Bağlantılar" FontSize="10.5" FontWeight="SemiBold" Click="SettingsTab_Click" Tag="connections"/>
-                            <Button x:Name="TabThemeBtn" Style="{StaticResource DockCellBtnStyle}" Height="25" Margin="2,0,2,0"
-                                    Content="Arka Plan" FontSize="10.5" FontWeight="SemiBold" Click="SettingsTab_Click" Tag="theme"/>
-                            <Button x:Name="TabDockBtn" Style="{StaticResource DockCellBtnStyle}" Height="25" Margin="3,0,0,0"
+                            <Button x:Name="TabDockBtn" Style="{StaticResource DockCellBtnStyle}" Height="26" Margin="4,0,0,0"
                                     Content="Konum" FontSize="10.5" FontWeight="SemiBold" Click="SettingsTab_Click" Tag="dock"/>
                         </UniformGrid>
 
-                        <!-- TAB 1: BAĞLANTILAR & CANLI OTURUM SEÇİCİ -->
-                        <ScrollViewer x:Name="TabConnectionsPanel" Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                            <StackPanel>
-                                <UniformGrid Columns="2" Margin="0,0,0,8">
-                                    <Button Height="28" Margin="0,0,4,0" Background="#1DB954" Foreground="#000000"
-                                            FontSize="10.5" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
-                                            Content="● Spotify Giriş / Aç" Click="ConnectSpotifyBtn_Click">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border Background="{TemplateBinding Background}" CornerRadius="7">
-                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                    <Button Height="28" Margin="4,0,0,0" Background="#DC2626" Foreground="#FFFFFF"
-                                            FontSize="10.5" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
-                                            Content="▶ YouTube Giriş / Aç" Click="ConnectYouTubeBtn_Click">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border Background="{TemplateBinding Background}" CornerRadius="7">
-                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                </UniformGrid>
-
-                                <TextBlock Text="ÖNCELİK MODU" Foreground="#66FFFFFF" FontSize="8.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <UniformGrid Columns="3" Margin="0,0,0,8">
-                                    <Button x:Name="SrcAutoBtn" Style="{StaticResource DockCellBtnStyle}"
-                                            Content="Otomatik" FontSize="10" Height="24" Margin="0,0,2,0" Click="SourcePreset_Click" Tag="Auto"/>
-                                    <Button x:Name="SrcSpotifyBtn" Style="{StaticResource DockCellBtnStyle}"
-                                            Content="Sadece Spotify" FontSize="10" Height="24" Margin="2,0,2,0" Click="SourcePreset_Click" Tag="Spotify"/>
-                                    <Button x:Name="SrcYouTubeBtn" Style="{StaticResource DockCellBtnStyle}"
-                                            Content="Sadece YT" FontSize="10" Height="24" Margin="2,0,0,0" Click="SourcePreset_Click" Tag="YouTube"/>
-                                </UniformGrid>
-
-                                <Grid Margin="0,0,0,4">
-                                    <TextBlock Text="AÇIK MEDYA UYGULAMALARI" Foreground="#66FFFFFF" FontSize="8.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                    <Button Content="↻" HorizontalAlignment="Right" Width="20" Height="18" FontSize="10"
-                                            Style="{StaticResource DockCellBtnStyle}" ToolTip="Oturumları Yenile" Click="RefreshSessions_Click"/>
-                                </Grid>
-                                <StackPanel x:Name="InIslandSessionsPanel"/>
-                                <TextBlock x:Name="InIslandNoSessionsText" Text="Spotify veya YouTube açtığında burada listelenir; istediğini seçebilirsin."
-                                           Foreground="#55FFFFFF" FontSize="10" TextWrapping="Wrap" Visibility="Collapsed"/>
-                            </StackPanel>
-                        </ScrollViewer>
-
-                        <!-- TAB 2: ARKA PLAN TEMASI & OPALIK -->
-                        <StackPanel x:Name="TabThemePanel" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center">
-                            <TextBlock Text="ARKA PLAN STİLİ" Foreground="#66FFFFFF" FontSize="9" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                            <UniformGrid Columns="2" Rows="2" Margin="0,0,0,14">
-                                <Button x:Name="ThemeBlurredArtBtn" Style="{StaticResource DockCellBtnStyle}" Height="34" Margin="0,0,4,4"
-                                        Content="Bulanık Albüm Kapağı" FontSize="10.5" Click="ThemePreset_Click" Tag="BlurredArt"/>
-                                <Button x:Name="ThemeGradientBtn" Style="{StaticResource DockCellBtnStyle}" Height="34" Margin="4,0,0,4"
-                                        Content="Dinamik Renk Gradyanı" FontSize="10.5" Click="ThemePreset_Click" Tag="DynamicGradient"/>
-                                <Button x:Name="ThemeGlassBtn" Style="{StaticResource DockCellBtnStyle}" Height="34" Margin="0,4,4,0"
-                                        Content="Cam Efekti (Glass)" FontSize="10.5" Click="ThemePreset_Click" Tag="FrostedGlass"/>
-                                <Button x:Name="ThemeBlackBtn" Style="{StaticResource DockCellBtnStyle}" Height="34" Margin="4,4,0,0"
-                                        Content="Saf Siyah (OLED)" FontSize="10.5" Click="ThemePreset_Click" Tag="PureBlack"/>
+                        <!-- TAB 1: SADECE ÖNCELİK MODU + İLERLEME ÇUBUĞU STİLİ -->
+                        <StackPanel x:Name="TabConnectionsPanel" Grid.Row="1" VerticalAlignment="Center">
+                            <TextBlock Text="ÖNCELİK MODU" Foreground="#66FFFFFF" FontSize="9" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <UniformGrid Columns="3" Margin="0,0,0,16">
+                                <Button x:Name="SrcAutoBtn" Style="{StaticResource DockCellBtnStyle}"
+                                        Content="Otomatik" FontSize="10.5" Height="30" Margin="0,0,3,0" Click="SourcePreset_Click" Tag="Auto"/>
+                                <Button x:Name="SrcSpotifyBtn" Style="{StaticResource DockCellBtnStyle}"
+                                        Content="Sadece Spotify" FontSize="10.5" Height="30" Margin="2,0,2,0" Click="SourcePreset_Click" Tag="Spotify"/>
+                                <Button x:Name="SrcYouTubeBtn" Style="{StaticResource DockCellBtnStyle}"
+                                        Content="Sadece YT" FontSize="10.5" Height="30" Margin="3,0,0,0" Click="SourcePreset_Click" Tag="YouTube"/>
                             </UniformGrid>
 
-                            <Grid Margin="0,0,0,4">
-                                <TextBlock Text="Arka Plan Opaklığı" Foreground="#CCFFFFFF" FontSize="10.5" HorizontalAlignment="Left"/>
-                                <TextBlock x:Name="InIslandOpacityText" Text="92%" Foreground="#88FFFFFF" FontSize="10.5" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Slider x:Name="InIslandOpacitySlider" Minimum="0.55" Maximum="1.0" Value="0.92" Margin="0,0,0,10"
-                                    ValueChanged="InIslandOpacitySlider_ValueChanged"/>
-
-                            <TextBlock Text="İLERLEME ÇUBUĞU STİLİ" Foreground="#66FFFFFF" FontSize="8.5" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                            <TextBlock Text="İLERLEME ÇUBUĞU STİLİ" Foreground="#66FFFFFF" FontSize="9" FontWeight="SemiBold" Margin="0,0,0,6"/>
                             <UniformGrid Columns="3">
-                                <Button x:Name="BarLineBtn" Style="{StaticResource DockCellBtnStyle}" Height="26" Margin="0,0,3,0"
-                                        Content="Çizgi" FontSize="10" Click="BarStyle_Click" Tag="Line"/>
-                                <Button x:Name="BarThickBtn" Style="{StaticResource DockCellBtnStyle}" Height="26" Margin="2,0,2,0"
-                                        Content="Kalın" FontSize="10" Click="BarStyle_Click" Tag="Thick"/>
-                                <Button x:Name="BarWaveBtn" Style="{StaticResource DockCellBtnStyle}" Height="26" Margin="3,0,0,0"
-                                        Content="Dalga" FontSize="10" Click="BarStyle_Click" Tag="Wave"/>
+                                <Button x:Name="BarLineBtn" Style="{StaticResource DockCellBtnStyle}" Height="28" Margin="0,0,3,0"
+                                        Content="Çizgi" FontSize="10.5" Click="BarStyle_Click" Tag="Line"/>
+                                <Button x:Name="BarThickBtn" Style="{StaticResource DockCellBtnStyle}" Height="28" Margin="2,0,2,0"
+                                        Content="Kalın" FontSize="10.5" Click="BarStyle_Click" Tag="Thick"/>
+                                <Button x:Name="BarWaveBtn" Style="{StaticResource DockCellBtnStyle}" Height="28" Margin="3,0,0,0"
+                                        Content="Dalga" FontSize="10.5" Click="BarStyle_Click" Tag="Wave"/>
                             </UniformGrid>
                         </StackPanel>
 
-                        <!-- TAB 3: EKRAN KONUMU & YAPIŞTIRMA -->
+                        <!-- TAB 2: EKRAN KONUMU & YAPIŞTIRMA -->
                         <Grid x:Name="TabDockPanel" Grid.Row="1" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.1*"/>
@@ -503,7 +443,7 @@
                                     <Button x:Name="DockBottomCenterBtn" Style="{StaticResource DockCellBtnStyle}" Content="↓" Margin="2" ToolTip="Alt Orta" Click="DockPreset_Click" Tag="BottomCenter"/>
                                     <Button x:Name="DockBottomRightBtn" Style="{StaticResource DockCellBtnStyle}" Content="↘" Margin="2" ToolTip="Alt Sağ" Click="DockPreset_Click" Tag="BottomRight"/>
                                 </UniformGrid>
-                                <TextBlock x:Name="CurrentDockLabel" Text="Üst Sağ" Foreground="#88FFFFFF" FontSize="10"
+                                <TextBlock x:Name="CurrentDockLabel" Text="Üst Sol" Foreground="#88FFFFFF" FontSize="10"
                                            HorizontalAlignment="Center" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Grid>

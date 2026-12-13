@@ -394,7 +394,6 @@ public partial class MainWindow : Window
         ApplyBackgroundTheme();
         UpdateCollapsedHoverVisuals();
         UpdateSeekbarVisuals();
-        RenderInIslandSessions(snap);
         if (_showLyrics && snap.HasSession && snap.TrackKey != _lyricsTrackKey)
             _ = LoadLyricsForCurrentTrackAsync();
         UpdateSyncedLyricsDisplay();
@@ -878,27 +877,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ThemePreset_Click(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true;
-        if (sender is System.Windows.Controls.Button btn && btn.Tag is string tag && Enum.TryParse<BackgroundTheme>(tag, out var theme))
-        {
-            _config.BackgroundTheme = theme;
-            ConfigService.Save(_config);
-            ApplyBackgroundTheme();
-            SyncSettingsUi();
-        }
-    }
-
-    private void InIslandOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (_initializingUi) return;
-        _config.BackgroundOpacity = Math.Round(e.NewValue, 2);
-        InIslandOpacityText.Text = $"{Math.Round(_config.BackgroundOpacity * 100)}%";
-        ConfigService.Save(_config);
-        ApplyBackgroundTheme();
-    }
-
     private void StartupCheckBox_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
@@ -907,85 +885,6 @@ public partial class MainWindow : Window
         _config.RunAtStartup = enable;
         ConfigService.Save(_config);
         _trayService.SyncState(_config);
-    }
-
-    private async void RefreshSessions_Click(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true;
-        await _mediaService.RefreshAsync();
-    }
-
-    private void RenderInIslandSessions(MediaSnapshot snap)
-    {
-        InIslandSessionsPanel.Children.Clear();
-        if (snap.ActiveSessions == null || snap.ActiveSessions.Count == 0)
-        {
-            InIslandNoSessionsText.Visibility = Visibility.Visible;
-            return;
-        }
-
-        InIslandNoSessionsText.Visibility = Visibility.Collapsed;
-        foreach (var item in snap.ActiveSessions)
-        {
-            bool isLockedHere = _config.LockedSourceAppId.Equals(item.SourceAppId, StringComparison.OrdinalIgnoreCase);
-
-            var row = new Border
-            {
-                Background = new SolidColorBrush(item.IsActiveSelection ? System.Windows.Media.Color.FromArgb(40, 99, 102, 241) : System.Windows.Media.Color.FromArgb(16, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(item.IsActiveSelection ? System.Windows.Media.Color.FromRgb(99, 102, 241) : System.Windows.Media.Color.FromArgb(24, 255, 255, 255)),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(8, 5, 8, 5),
-                Margin = new Thickness(0, 0, 0, 5)
-            };
-
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            info.Children.Add(new TextBlock
-            {
-                Text = $"{(item.IsSpotify ? "● " : "▶ ")}{item.FriendlyName} {(item.IsPlaying ? "(Çalıyor)" : "")}",
-                FontSize = 10.5,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(item.IsSpotify ? System.Windows.Media.Color.FromRgb(29, 185, 84) : System.Windows.Media.Colors.White)
-            });
-            info.Children.Add(new TextBlock
-            {
-                Text = item.Title,
-                FontSize = 9.5,
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromArgb(170, 255, 255, 255)),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(0, 1, 6, 0)
-            });
-
-            Grid.SetColumn(info, 0);
-            grid.Children.Add(info);
-
-            var pickBtn = new System.Windows.Controls.Button
-            {
-                Content = isLockedHere ? "Seçili ✓" : "Seç",
-                Height = 22,
-                Padding = new Thickness(8, 0, 8, 0),
-                FontSize = 10,
-                Style = (Style)FindResource("DockCellBtnStyle"),
-                Background = new SolidColorBrush(isLockedHere ? System.Windows.Media.Color.FromRgb(29, 185, 84) : System.Windows.Media.Color.FromArgb(30, 255, 255, 255)),
-                Foreground = isLockedHere ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.White
-            };
-
-            string capturedId = item.SourceAppId;
-            pickBtn.Click += (_, ev) =>
-            {
-                ev.Handled = true;
-                SetPreferredSource(PreferredSource.Auto, capturedId);
-            };
-
-            Grid.SetColumn(pickBtn, 1);
-            grid.Children.Add(pickBtn);
-            row.Child = grid;
-            InIslandSessionsPanel.Children.Add(row);
-        }
     }
 
     private void ModeToggleBtn_Click(object sender, RoutedEventArgs e)
@@ -1148,20 +1047,10 @@ public partial class MainWindow : Window
         var ytBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38));
 
         TabConnectionsPanel.Visibility = _settingsTab == "connections" ? Visibility.Visible : Visibility.Collapsed;
-        TabThemePanel.Visibility = _settingsTab == "theme" ? Visibility.Visible : Visibility.Collapsed;
         TabDockPanel.Visibility = _settingsTab == "dock" ? Visibility.Visible : Visibility.Collapsed;
 
         TabConnectionsBtn.Background = _settingsTab == "connections" ? activeBrush : idleBrush;
-        TabThemeBtn.Background = _settingsTab == "theme" ? activeBrush : idleBrush;
         TabDockBtn.Background = _settingsTab == "dock" ? activeBrush : idleBrush;
-
-        ThemeBlurredArtBtn.Background = _config.BackgroundTheme == BackgroundTheme.BlurredArt ? activeBrush : idleBrush;
-        ThemeGradientBtn.Background = _config.BackgroundTheme == BackgroundTheme.DynamicGradient ? activeBrush : idleBrush;
-        ThemeGlassBtn.Background = _config.BackgroundTheme == BackgroundTheme.FrostedGlass ? activeBrush : idleBrush;
-        ThemeBlackBtn.Background = _config.BackgroundTheme == BackgroundTheme.PureBlack ? activeBrush : idleBrush;
-
-        InIslandOpacitySlider.Value = Math.Clamp(_config.BackgroundOpacity, 0.55, 1.0);
-        InIslandOpacityText.Text = $"{Math.Round(InIslandOpacitySlider.Value * 100)}%";
 
         BarLineBtn.Background = _config.ProgressBarStyle == ProgressBarStyle.Line ? activeBrush : idleBrush;
         BarThickBtn.Background = _config.ProgressBarStyle == ProgressBarStyle.Thick ? activeBrush : idleBrush;
@@ -1182,7 +1071,6 @@ public partial class MainWindow : Window
         SrcYouTubeBtn.Background = (!hasLock && _config.PreferredSource == PreferredSource.YouTube) ? ytBrush : idleBrush;
 
         CurrentDockLabel.Text = DockManager.GetTurkishLabel(_config.DockPosition);
-        RenderInIslandSessions(_mediaService.Current);
 
         (System.Windows.Controls.Button btn, DockPosition pos)[] dockButtons =
         {
