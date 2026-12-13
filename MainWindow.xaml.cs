@@ -24,8 +24,9 @@ public partial class MainWindow : Window
     private const double PillHeight = 40.0;
     private const double ExpandedWidth = 360.0;
     private const double ExpandedHeight = 200.0;
-    private const double SettingsWidth = 380.0;
-    private const double SettingsHeight = 310.0;
+    private const double SettingsWidth = 360.0;
+    private const double SettingsConnectionsHeight = 186.0;
+    private const double SettingsDockHeight = 236.0;
 
     private readonly AppConfig _config;
     private readonly MediaService _mediaService = new();
@@ -218,7 +219,8 @@ public partial class MainWindow : Window
     {
         if (_isExpanded)
         {
-            if (_currentMode == "settings") return (SettingsWidth, SettingsHeight, 26.0);
+            if (_currentMode == "settings")
+                return (SettingsWidth, _settingsTab == "dock" ? SettingsDockHeight : SettingsConnectionsHeight, 26.0);
             return (ExpandedWidth, ExpandedHeight, 28.0);
         }
         if (_config.IsEdgeTucked && !_isHovered) return (TuckWidth, TuckHeight, 8.0);
@@ -996,6 +998,7 @@ public partial class MainWindow : Window
         {
             _settingsTab = tab;
             SyncSettingsUi();
+            UpdateIslandLayout(animate: true);
         }
     }
 
