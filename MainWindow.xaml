@@ -457,10 +457,12 @@
                                         Content="◀ Kenara Gizle (Tuck)" Height="26" FontSize="10" Margin="0,0,0,8"
                                         Click="EdgeTuckBtn_Click"/>
 
+                                <CheckBox x:Name="HoverExpandCheckBox" Content="Üzerine gelince otomatik aç"
+                                          Foreground="#D0FFFFFF" FontSize="10" Margin="0,0,0,4" Cursor="Hand" Click="HoverExpandCheckBox_Click"/>
                                 <CheckBox x:Name="FullscreenHideCheckBox" Content="Tam ekranda / oyunda gizle"
-                                          Foreground="#D0FFFFFF" FontSize="10" Margin="0,0,0,5" Cursor="Hand" Click="FullscreenHideCheckBox_Click"/>
+                                          Foreground="#D0FFFFFF" FontSize="10" Margin="0,0,0,4" Cursor="Hand" Click="FullscreenHideCheckBox_Click"/>
                                 <CheckBox x:Name="CapturePrivacyCheckBox" Content="Ekran kaydında gizle (OBS)"
-                                          Foreground="#D0FFFFFF" FontSize="10" Margin="0,0,0,5" Cursor="Hand" Click="CapturePrivacyCheckBox_Click"/>
+                                          Foreground="#D0FFFFFF" FontSize="10" Margin="0,0,0,4" Cursor="Hand" Click="CapturePrivacyCheckBox_Click"/>
                                 <CheckBox x:Name="StartupCheckBox" Content="Windows ile Başlat"
                                           Foreground="#D0FFFFFF" FontSize="10" Cursor="Hand" Click="StartupCheckBox_Click"/>
                             </StackPanel>

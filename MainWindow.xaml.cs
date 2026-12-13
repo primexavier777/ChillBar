@@ -39,6 +39,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _lingerTimer;
     private readonly DispatcherTimer _volumeHudTimer;
     private readonly DispatcherTimer _fullscreenTimer;
+    private readonly DispatcherTimer _hoverExpandTimer;
+    private readonly DispatcherTimer _hoverCollapseTimer;
 
     private bool _isExpanded;
     private bool _isHovered;
@@ -113,6 +115,22 @@ public partial class MainWindow : Window
         _fullscreenTimer.Tick += OnFullscreenCheckTick;
         _fullscreenTimer.Start();
 
+        _hoverExpandTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        _hoverExpandTimer.Tick += (_, _) =>
+        {
+            _hoverExpandTimer.Stop();
+            if (_isHovered && !_isExpanded && !_isDragging && _config.HoverToExpand)
+                SetExpanded(true, activateWindow: false);
+        };
+
+        _hoverCollapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(360) };
+        _hoverCollapseTimer.Tick += (_, _) =>
+        {
+            _hoverCollapseTimer.Stop();
+            if (!_isHovered && _isExpanded && !_isDragging && !_isSeeking && _config.HoverToExpand)
+                SetExpanded(false);
+        };
+
         _lingerTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
         _lingerTimer.Tick += (_, _) =>
         {
@@ -163,6 +181,8 @@ public partial class MainWindow : Window
         _lingerTimer.Stop();
         _volumeHudTimer.Stop();
         _fullscreenTimer.Stop();
+        _hoverExpandTimer.Stop();
+        _hoverCollapseTimer.Stop();
         _mediaService.Dispose();
         _trayService.Dispose();
     }
@@ -529,19 +549,36 @@ public partial class MainWindow : Window
     private void Island_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
         _isHovered = true;
+        _hoverCollapseTimer.Stop();
         UpdateCollapsedHoverVisuals();
         UpdateWaveTimerState();
+
         if (_config.IsEdgeTucked && !_isExpanded)
             UpdateIslandLayout(animate: true);
+
+        if (_config.HoverToExpand && !_isExpanded && !_isDragging)
+        {
+            _hoverExpandTimer.Stop();
+            _hoverExpandTimer.Start();
+        }
     }
 
     private void Island_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
         _isHovered = false;
+        _hoverExpandTimer.Stop();
         UpdateCollapsedHoverVisuals();
         UpdateWaveTimerState();
-        if (_config.IsEdgeTucked && !_isExpanded)
+
+        if (_config.HoverToExpand && _isExpanded && !_isDragging && !_isSeeking)
+        {
+            _hoverCollapseTimer.Stop();
+            _hoverCollapseTimer.Start();
+        }
+        else if (_config.IsEdgeTucked && !_isExpanded)
+        {
             UpdateIslandLayout(animate: true);
+        }
     }
 
     private void Island_MouseWheel(object sender, MouseWheelEventArgs e)
@@ -663,6 +700,13 @@ public partial class MainWindow : Window
         }
     }
 
+    private void HoverExpandCheckBox_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _config.HoverToExpand = HoverExpandCheckBox.IsChecked == true;
+        ConfigService.Save(_config);
+    }
+
     private void FullscreenHideCheckBox_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
@@ -777,14 +821,16 @@ public partial class MainWindow : Window
 
     private void ToggleExpand() => SetExpanded(!_isExpanded);
 
-    private void SetExpanded(bool expand)
+    private void SetExpanded(bool expand, bool activateWindow = true)
     {
+        _hoverExpandTimer.Stop();
+        _hoverCollapseTimer.Stop();
         _isExpanded = expand;
         if (expand)
         {
             _currentMode = "music";
             ApplyModeView();
-            Activate();
+            if (activateWindow) Activate();
             _ = _mediaService.RefreshAsync();
         }
         UpdateIslandLayout(animate: true);
@@ -1057,6 +1103,7 @@ public partial class MainWindow : Window
 
         EdgeTuckBtn.Content = _config.IsEdgeTucked ? "▶ Kenardan Çıkar" : "◀ Kenara Gizle (Tuck)";
         EdgeTuckBtn.Background = _config.IsEdgeTucked ? activeBrush : idleBrush;
+        HoverExpandCheckBox.IsChecked = _config.HoverToExpand;
         FullscreenHideCheckBox.IsChecked = _config.AutoHideInFullscreen;
         CapturePrivacyCheckBox.IsChecked = _config.HideFromCapture;
         StartupCheckBox.IsChecked = StartupService.IsEnabled();

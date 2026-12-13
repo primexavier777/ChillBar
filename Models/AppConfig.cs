@@ -54,6 +54,7 @@ public class AppConfig
     public ProgressBarStyle ProgressBarStyle { get; set; } = ProgressBarStyle.Line;
     public double BackgroundOpacity { get; set; } = 0.92;
     public bool AutoHideInFullscreen { get; set; } = true;
+    public bool HoverToExpand { get; set; } = true;
     public bool HideFromCapture { get; set; } = false;
     public bool IsEdgeTucked { get; set; } = false;
     public double CustomX { get; set; } = -1;
