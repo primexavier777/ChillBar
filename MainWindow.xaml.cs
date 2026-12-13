@@ -15,7 +15,8 @@ namespace WinIslandNative;
 
 public partial class MainWindow : Window
 {
-    private const double IdleSize = 40.0;
+    private const double IdleWidth = 58.0;
+    private const double IdleHeight = 34.0;
     private const double TuckWidth = 16.0;
     private const double TuckHeight = 54.0;
     private const double PillWidth = 164.0;
@@ -149,7 +150,7 @@ public partial class MainWindow : Window
         ApplyBackgroundTheme();
         SyncSettingsUi();
         RenderCalendar();
-        _spring.SnapTo(IdleSize, IdleSize, 20.0);
+        _spring.SnapTo(IdleWidth, IdleHeight, 17.0);
 
         await _mediaService.InitializeAsync();
     }
@@ -195,7 +196,7 @@ public partial class MainWindow : Window
         }
         if (_config.IsEdgeTucked && !_isHovered) return (TuckWidth, TuckHeight, 8.0);
         if (_shouldShowMedia) return (PillWidth, PillHeight, 20.0);
-        return (IdleSize, IdleSize, 20.0);
+        return (IdleWidth, IdleHeight, 17.0);
     }
 
     private void UpdateIslandLayout(bool animate)

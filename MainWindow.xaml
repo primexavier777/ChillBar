@@ -72,10 +72,50 @@
                     <TextBlock x:Name="VolumeHudText" Text="🔊 75%" Foreground="#FFFFFF" FontSize="10.5" FontWeight="SemiBold"/>
                 </Border>
 
-                <!-- 1. COLLAPSED IDLE STATE (40x40 circle) -->
+                <!-- 1. COLLAPSED IDLE STATE (Signature ChillBar 58x34 mini-pill with violet-cyan waveform) -->
                 <Grid x:Name="CollapsedIdleView" Visibility="Visible">
-                    <Ellipse Width="9" Height="9" Fill="#59FFFFFF"
-                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border CornerRadius="16" BorderThickness="1.2" Margin="1">
+                        <Border.BorderBrush>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#887C3AED" Offset="0"/>
+                                <GradientStop Color="#8806B6D4" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.BorderBrush>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border Width="3.5" Height="9" CornerRadius="1.75" Margin="0,0,3,0" VerticalAlignment="Center">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#A78BFA" Offset="0"/>
+                                        <GradientStop Color="#7C3AED" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Border Width="3.5" Height="16" CornerRadius="1.75" Margin="0,0,3,0" VerticalAlignment="Center">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#67E8F9" Offset="0"/>
+                                        <GradientStop Color="#8B5CF6" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Border Width="3.5" Height="11" CornerRadius="1.75" Margin="0,0,3,0" VerticalAlignment="Center">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#22D3EE" Offset="0"/>
+                                        <GradientStop Color="#06B6D4" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Border Width="3.5" Height="7" CornerRadius="1.75" VerticalAlignment="Center">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#67E8F9" Offset="0"/>
+                                        <GradientStop Color="#0891B2" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                        </StackPanel>
+                    </Border>
                 </Grid>
 
                 <!-- 2. COLLAPSED MEDIA PILL STATE (164x40) -->
